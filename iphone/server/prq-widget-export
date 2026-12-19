@@ -7,8 +7,12 @@
 set -euo pipefail
 
 env_file=${PRQ_WIDGET_ENV:-$HOME/.config/prq-widget/env}
-# shellcheck source=/dev/null
-[[ -f $env_file ]] && . "$env_file"
+if [[ -f $env_file ]]; then
+  # `|| true`: a line like `[ -d ~/.nvm ] && . ~/.nvm/nvm.sh` that finds nothing
+  # must not stop the run. A missing gh or node fails below, with a message.
+  # shellcheck source=/dev/null
+  . "$env_file" || true
+fi
 
 # Where queue.json goes. `tailscale serve` serves this folder.
 PRQ_OUT_DIR=${PRQ_OUT_DIR:-$HOME/.local/share/prq-widget/www}
@@ -19,7 +23,15 @@ mkdir -p "$PRQ_OUT_DIR"
 tmp=$(mktemp "$PRQ_OUT_DIR/.queue.XXXXXX")
 trap 'rm -f "$tmp"' EXIT
 
-# Runs like a line typed in a terminal, so quotes and pipes work.
-bash -c "$PRQ_COMMAND" > "$tmp"
+# Runs like a line typed in a terminal, so quotes and pipes work. pipefail: a
+# failure anywhere in a pipe fails the run. On any failure the old queue.json stays.
+if ! bash -o pipefail -c "$PRQ_COMMAND" > "$tmp"; then
+  echo "prq-widget-export: '$PRQ_COMMAND' failed; keeping the old queue.json" >&2
+  exit 1
+fi
+if [[ ! -s $tmp ]]; then
+  echo "prq-widget-export: '$PRQ_COMMAND' printed nothing; keeping the old queue.json" >&2
+  exit 1
+fi
 chmod 644 "$tmp"
 mv "$tmp" "$PRQ_OUT_DIR/queue.json"

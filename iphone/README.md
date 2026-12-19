@@ -26,7 +26,7 @@ loginctl enable-linger "$USER"   # keep the timer running when you're logged out
 
 `~/.config/prq-widget/env` is a shell file with 3 settings, all optional:
 
-- `PATH`: where `gh`, gh-prq and node live. systemd user services get a minimal `PATH`, so add what your login shell adds.
+- `PATH`: where `gh`, gh-prq and node live. gh-prq runs on node, and systemd user services get a minimal `PATH`, so add what your login shell adds. If node comes from nvm, fnm or another version manager, load it here: `env.example` has examples. Without node every run fails, and the widget just keeps showing old data.
 - `PRQ_COMMAND`: the gh-prq command, run like a line typed in a terminal. The default is `gh prq --json --envelope --hide-comment-only`. Keep `--json --envelope`, since the widget reads that shape. `--hide-comment-only` skips PRs you only commented on, which otherwise show up as re-reviews when someone replies.
 - `PRQ_OUT_DIR`: where `queue.json` goes. The default is `~/.local/share/prq-widget/www`.
 
@@ -39,7 +39,7 @@ tailscale serve --bg --set-path /prq ~/.local/share/prq-widget/www
 
 The first time, Tailscale asks you to turn on Serve and HTTPS certificates for your tailnet. Leave Funnel off: it would put your PR queue on the public internet. HTTPS certificates go into public Certificate Transparency logs, so your machine and tailnet names become public, but the machine stays unreachable from outside your tailnet.
 
-Check it from another device on the tailnet: `curl https://<machine>.<tailnet>.ts.net/prq/queue.json`.
+Check it from another device on the tailnet: `curl https://<machine>.<tailnet>.ts.net/prq/queue.json`. If a run fails, `journalctl --user -u prq-widget-export` says why. The old `queue.json` stays in place, and after 30 minutes the widget marks it as old.
 
 To see the widget with made-up data instead of your queue, set `PRQ_COMMAND="cat /path/to/gh-prq-widget/docs/sample.json"`. Its dates are old, so the widget treats it as stale and shows "as of" with the time it was fetched.
 
@@ -55,5 +55,5 @@ Keep Tailscale connected on the phone. While it can't reach the server, the widg
 
 ```sh
 systemctl --user disable --now prq-widget-export.timer
-tailscale serve --https=443 off
+tailscale serve --https=443 --set-path /prq off   # removes /prq only, keeps anything else you serve
 ```

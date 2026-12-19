@@ -8,3 +8,5 @@ replies.json
 review.json
 kept/
 .rounds.json
+# The working copy of the widget with a real server address.
+live/
