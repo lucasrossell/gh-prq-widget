@@ -10,6 +10,12 @@ The phone can't run `gh`, so a machine on your [tailnet](https://tailscale.com) 
 
 Needs: an always-on Linux machine with systemd, [gh-prq](https://github.com/daviddecorso/gh-prq) and Tailscale; Tailscale on the iPhone; the Claude app on iOS 26.4 or later.
 
+Setup has 3 parts:
+
+1. [Server](#server): install the export script and its timer on the Linux machine.
+2. Tailscale Serve: share the output folder with your tailnet (end of [Server](#server)).
+3. [Widget](#widget): put your machine's name into the widget, and have Claude make it on your phone.
+
 ## Server
 
 On the machine that runs gh-prq:

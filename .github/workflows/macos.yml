@@ -14,6 +14,10 @@ jobs:
     runs-on: macos-15
     permissions:
       contents: write
+    env:
+      # A release tag signs and notarizes when the Developer ID secrets are set
+      # (see macos/README.md). Without them it still releases, unsigned.
+      SIGNED: ${{ startsWith(github.ref, 'refs/tags/macos-v') && secrets.MACOS_CERT_P12_BASE64 != '' }}
     defaults:
       run:
         working-directory: macos
@@ -26,7 +30,7 @@ jobs:
         run: swift test
 
       - name: Import Developer ID certificate
-        if: startsWith(github.ref, 'refs/tags/macos-v')
+        if: env.SIGNED == 'true'
         env:
           CERT_P12_BASE64: ${{ secrets.MACOS_CERT_P12_BASE64 }}
           CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
@@ -44,7 +48,7 @@ jobs:
 
       - name: Build
         env:
-          SIGN_IDENTITY: ${{ startsWith(github.ref, 'refs/tags/macos-v') && 'Developer ID Application' || '' }}
+          SIGN_IDENTITY: ${{ env.SIGNED == 'true' && 'Developer ID Application' || '' }}
         run: |
           if [[ "$GITHUB_REF" == refs/tags/macos-v* ]]; then
             export VERSION="${GITHUB_REF_NAME#macos-v}"
@@ -55,7 +59,7 @@ jobs:
           scripts/build-app.sh
 
       - name: Notarize
-        if: startsWith(github.ref, 'refs/tags/macos-v')
+        if: env.SIGNED == 'true'
         env:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
@@ -73,6 +77,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          notes="Download PR-Queue-$VERSION.zip, unzip it, and move PR Queue.app to Applications. Needs macOS 14 or later and [gh-prq](https://github.com/daviddecorso/gh-prq)."
+          if [[ "$SIGNED" != true ]]; then
+            notes+=$'\n\n'"This build isn't signed by Apple, so macOS blocks it the first time. Open it once, then go to System Settings → Privacy & Security and click **Open Anyway** next to PR Queue. See [Install](https://github.com/$GITHUB_REPOSITORY/tree/main/macos#install) for another way."
+          fi
           gh release create "$GITHUB_REF_NAME" build/PR-Queue-*.zip \
             --title "PR Queue for macOS $VERSION" \
-            --notes "Download PR-Queue-$VERSION.zip, unzip it, and move PR Queue.app to Applications. Needs macOS 14 or later and [gh-prq](https://github.com/daviddecorso/gh-prq)."
+            --notes "$notes"
