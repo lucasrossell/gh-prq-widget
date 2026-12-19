@@ -6,7 +6,12 @@ Needs macOS 14 (Sonoma) or later and gh-prq.
 
 ## Install
 
-Download `PR-Queue-<version>.zip` from [Releases](https://github.com/lucasrossell/gh-prq-widget/releases), unzip it, and move **PR Queue.app** to Applications. It's signed and notarized, so it opens without a Gatekeeper warning. Turn on **Open at login** in its settings to keep it around.
+1. Install [gh-prq](https://github.com/daviddecorso/gh-prq) and check that `gh prq` works in Terminal.
+2. Download `PR-Queue-<version>.zip` from the [latest release](https://github.com/lucasrossell/gh-prq-widget/releases/latest), unzip it, and move **PR Queue.app** to Applications.
+3. Open it. The release isn't signed by Apple, so macOS blocks it the first time ("Apple could not verify…"). Click **Done**, go to **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to PR Queue. macOS remembers this, so you only do it once per download. If you'd rather use Terminal: `xattr -dr com.apple.quarantine "/Applications/PR Queue.app"`.
+4. Its icon appears in the menu bar. Turn on **Open at login** in its settings to keep it around.
+
+To build it yourself instead, see [How it's built](#how-its-built).
 
 ## Settings
 
@@ -41,15 +46,17 @@ docker run --rm -v "$PWD":/repo -w /repo/macos swift:5.10 swift test --scratch-p
 
 ## Releasing
 
-Pushing a tag like `macos-v0.1.0` runs `.github/workflows/macos.yml` on a macOS runner. It tests, builds a universal binary, signs it with the Developer ID certificate, notarizes and staples it, and attaches the zip to a GitHub release. Pushes and PRs that touch `macos/` run the same build, unsigned, so a broken build shows up before a release.
+Pushing a tag like `macos-v0.1.0` runs `.github/workflows/macos.yml` on a macOS runner. It tests, builds a universal binary, and attaches the zip to a GitHub release. Pushes and PRs that touch `macos/` run the same build without releasing, so a broken build shows up before a release.
+
+Without the secrets below, the release is unsigned (ad hoc), and users click **Open Anyway** once, as [Install](#install) says. With them, the workflow also signs it with the Developer ID certificate and notarizes and staples it, so it opens without a warning. Then update [Install](#install) to drop step 3.
 
 ```sh
 git tag macos-v0.1.0 && git push origin macos-v0.1.0
 ```
 
-### One-time setup
+### Signing (optional)
 
-The workflow needs these repository secrets (*Settings → Secrets and variables → Actions*):
+To sign and notarize, the workflow needs these repository secrets (*Settings → Secrets and variables → Actions*):
 
 | Secret | What it is |
 |---|---|
