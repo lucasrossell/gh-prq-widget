@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Writes `gh prq --json --envelope` to a folder that `tailscale serve` exposes on the
+# tailnet, for the PR Queue iPhone widget. Run by prq-widget-export.timer.
+#
+# Settings come from ~/.config/prq-widget/env (or $PRQ_WIDGET_ENV), a shell file:
+# see env.example beside this script. Every setting has a default.
+set -euo pipefail
+
+env_file=${PRQ_WIDGET_ENV:-$HOME/.config/prq-widget/env}
+# shellcheck source=/dev/null
+[[ -f $env_file ]] && . "$env_file"
+
+# Where queue.json goes. `tailscale serve` serves this folder.
+PRQ_OUT_DIR=${PRQ_OUT_DIR:-$HOME/.local/share/prq-widget/www}
+# The gh-prq command. Keep --json --envelope: the widget reads that shape.
+PRQ_COMMAND=${PRQ_COMMAND:-gh prq --json --envelope --hide-comment-only}
+
+mkdir -p "$PRQ_OUT_DIR"
+tmp=$(mktemp "$PRQ_OUT_DIR/.queue.XXXXXX")
+trap 'rm -f "$tmp"' EXIT
+
+# Runs like a line typed in a terminal, so quotes and pipes work.
+bash -c "$PRQ_COMMAND" > "$tmp"
+chmod 644 "$tmp"
+mv "$tmp" "$PRQ_OUT_DIR/queue.json"

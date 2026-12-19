@@ -1,0 +1,7 @@
+[Unit]
+Description=Export gh prq queue for the PR Queue iPhone widget
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/prq-widget-export
+TimeoutStartSec=120

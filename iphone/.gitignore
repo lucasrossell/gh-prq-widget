@@ -1,0 +1,10 @@
+# Written by the Claude widget checker while building the widget.
+*.svg
+index.html
+preview.json
+look.json
+start.js
+replies.json
+review.json
+kept/
+.rounds.json
